@@ -41,12 +41,12 @@ def client(app):
     return app.test_client()
 
 
-def criar_usuario(app, usuario="admin", senha="segredo1", perfil="ADMIN", nome=None, ativo=True):
+def criar_usuario(app, usuario="admin", senha="segredo1", perfil="ADMIN", nome=None, ativo=True, papeis=None):
     from app import db
     from app.models import usuario as usuarios
 
     with app.app_context():
-        uid = usuarios.criar(nome or usuario.title(), usuario, senha, perfil)
+        uid = usuarios.criar(nome or usuario.title(), usuario, senha, perfil, papeis=papeis)
         if not ativo:
             usuarios.definir_ativo(uid, False, uid)
         db.commit()

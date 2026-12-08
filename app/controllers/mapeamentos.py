@@ -3,7 +3,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from app import db
 from app.models import auditoria
 from app.models import mapeamento as mapeamento_model
-from app.security import login_required
+from app.security import papel_required
 
 bp = Blueprint("mapeamentos", __name__, url_prefix="/mapeamentos")
 
@@ -32,7 +32,7 @@ def _validar(form):
 
 
 @bp.route("/", methods=["GET", "POST"])
-@login_required
+@papel_required("TEGAD")
 def pagina():
     dados = {"programa": "", "documento": "", "vaga": "", "estoque": False}
     status_http = 200
@@ -84,7 +84,7 @@ def pagina():
 
 
 @bp.route("/<int:mapeamento_id>/liberar", methods=["POST"])
-@login_required
+@papel_required("TEGAD")
 def liberar(mapeamento_id):
     """Retirada manual da caixa (libera espaço na vaga) — qualquer usuário que atende itens (regra 09)."""
     if not mapeamento_model.liberar(mapeamento_id, g.user):

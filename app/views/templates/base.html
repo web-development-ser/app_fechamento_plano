@@ -15,6 +15,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('icons/favicon-32.png') }}">
   <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  {% if g.user %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endif %}
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -27,18 +28,42 @@ try { if (sessionStorage.getItem("tegad-splash")) { document.getElementById("spl
 </script>
 {% if g.user %}
 <header class="topbar">
-  <a class="brand" href="{{ url_for('atendimento.lista') }}">TEGAD</a>
+  <a class="brand" href="{{ url_for('auth.index') }}">TEGAD</a>
   <nav class="nav">
+    {% if tem_papel('TEGAD') %}
     <a href="{{ url_for('atendimento.lista') }}" class="{{ 'ativo' if request.blueprint == 'atendimento' }}"><i data-lucide="list-checks"></i>Atendimento</a>
     <a href="{{ url_for('mapeamentos.pagina') }}" class="{{ 'ativo' if request.blueprint == 'mapeamentos' }}"><i data-lucide="map-pin"></i>Interrompidos</a>
     <a href="{{ url_for('dashboard.pagina') }}" class="{{ 'ativo' if request.blueprint == 'dashboard' }}"><i data-lucide="layout-dashboard"></i>Turno</a>
+    {% endif %}
+    {% if tem_papel('CONFERENTE') or tem_papel('GESTOR') or tem_papel('TEGAD') %}
+    <a href="{{ url_for('requisicoes.hub') }}" class="{{ 'ativo' if request.blueprint in ('requisicoes', 'supervisao', 'requisicoes_tegad') }}"><i data-lucide="clipboard-list"></i>Requisições</a>
+    {% endif %}
     <a href="{{ url_for('consulta.lista') }}" class="{{ 'ativo' if request.blueprint == 'consulta' }}"><i data-lucide="search"></i>Consulta</a>
+    {% if tem_papel('TEGAD') %}
     <a href="{{ url_for('importacao.pagina') }}" class="{{ 'ativo' if request.blueprint == 'importacao' }}"><i data-lucide="upload"></i>Importação</a>
+    {% endif %}
     {% if g.user.perfil == 'ADMIN' %}
     <a href="{{ url_for('admin.usuarios') }}" class="{{ 'ativo' if request.blueprint == 'admin' }}"><i data-lucide="users"></i>Usuários</a>
     {% endif %}
   </nav>
   <div class="userbox">
+    <div class="sino" id="sino" data-url-lista="{{ url_for('notificacoes.listar') }}"
+         data-url-contagem="{{ url_for('notificacoes.contagem') }}" data-url-todas="{{ url_for('notificacoes.todas_lidas') }}"
+         data-url-ws="{{ url_for('notificacoes.ws') }}" data-url-login="{{ url_for('auth.login') }}">
+      <button type="button" class="btn btn-link btn-sm sino-botao" aria-haspopup="true" aria-expanded="false" title="Notificações">
+        <i data-lucide="bell"></i><span class="sino-contador" hidden>0</span>
+      </button>
+      <div class="sino-painel" hidden>
+        <div class="sino-topo">
+          <strong>Notificações</strong>
+          <button type="button" class="btn btn-link btn-sm" data-marcar-todas>Marcar todas como lidas</button>
+        </div>
+        <div class="sino-permissao" hidden>
+          <button type="button" class="btn btn-sm btn-primary" data-ativar-notificacoes><i data-lucide="bell-ring"></i>Ativar notificações no aparelho</button>
+        </div>
+        <div class="sino-lista"><p class="sub" style="margin:8px">Carregando…</p></div>
+      </div>
+    </div>
     <i data-lucide="circle-user"></i><span>{{ g.user.nome }}</span>
     <a class="btn btn-link btn-sm" href="{{ url_for('auth.redefinir_senha') }}" title="Alterar senha"><i data-lucide="key-round"></i></a>
     <form method="post" action="{{ url_for('auth.logout') }}">
@@ -61,11 +86,13 @@ try { if (sessionStorage.getItem("tegad-splash")) { document.getElementById("spl
   {% block content %}{% endblock %}
 </main>
 {% endblock %}
+<div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="aviso-versao" class="aviso-versao" hidden role="status">
   <span><i data-lucide="sparkles"></i> Nova versão disponível.</span>
   <button type="button" class="btn btn-primary btn-sm" onclick="location.reload()">Atualizar agora</button>
 </div>
 <script src="{{ asset('js/vendor/lucide.min.js') }}"></script>
 <script src="{{ asset('js/app.js') }}" data-sw="{{ url_for('pwa.service_worker') }}"></script>
+{% if g.user %}<script src="{{ asset('js/notificacoes.js') }}"></script>{% endif %}
 </body>
 </html>

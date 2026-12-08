@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "requisicoes/_macros.html" as m %}
+{% block title %}Atendimento TEGAD — Requisições{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Atendimento da solicitação</h1>
+    <p class="sub">{{ total }} solicitação(ões) aprovada(s) pela supervisão, aguardando ou em atendimento</p>
+  </div>
+  <a class="btn btn-link" href="{{ url_for('requisicoes.hub') }}"><i data-lucide="arrow-left"></i>Requisições</a>
+</div>
+{% if not rows %}
+<div class="panel empty">Nenhuma solicitação aprovada aguardando atendimento.</div>
+{% else %}
+<div class="cards">
+  {% for r in rows %}{{ m.cartao(r, url_for('requisicoes_tegad.atender', requisicao_id=r.id)) }}{% endfor %}
+</div>
+{{ m.tabela(rows, 'requisicoes_tegad.atender') }}
+{% endif %}
+{% endblock %}

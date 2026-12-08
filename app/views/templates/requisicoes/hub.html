@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Requisições{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Requisição de itens</h1>
+    <p class="sub">{{ abertas }} solicitação(ões) em andamento</p>
+  </div>
+</div>
+
+<div class="modulos">
+  {% if tem_papel('CONFERENTE') %}
+  <a class="panel modulo" href="{{ url_for('requisicoes.nova') }}">
+    <i data-lucide="file-plus-2"></i>
+    <div><strong>Solicitação de itens</strong><span class="sub">Registrar uma requisição de pares (Conferente)</span></div>
+  </a>
+  {% endif %}
+  {% if tem_papel('GESTOR') %}
+  <a class="panel modulo" href="{{ url_for('supervisao.lista') }}">
+    <i data-lucide="user-check"></i>
+    <div><strong>Atendimento da supervisão</strong><span class="sub">Aprovar ou reprovar (Gestor)</span></div>
+    {% if pendentes_gestor %}<span class="badge laranja">{{ pendentes_gestor }} pendente(s)</span>{% endif %}
+  </a>
+  {% endif %}
+  {% if tem_papel('TEGAD') %}
+  <a class="panel modulo" href="{{ url_for('requisicoes_tegad.lista') }}">
+    <i data-lucide="package-check"></i>
+    <div><strong>Atendimento da solicitação</strong><span class="sub">Solicitações aprovadas (equipe TEGAD)</span></div>
+    {% if fila_tegad %}<span class="badge azul">{{ fila_tegad }} na fila</span>{% endif %}
+  </a>
+  {% endif %}
+  <a class="panel modulo" href="{{ url_for('requisicoes.consulta') }}">
+    <i data-lucide="list-filter"></i>
+    <div><strong>Consulta rápida</strong><span class="sub">Acompanhar status e histórico</span></div>
+  </a>
+</div>
+{% endblock %}

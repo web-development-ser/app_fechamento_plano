@@ -47,5 +47,10 @@ sudo docker compose logs -f app
 - Na inicialização o container aplica migrations pendentes (`RUN_MIGRATIONS=1`). Ele **não cria o banco**:
   se o banco ainda não existir, rode antes `python -m scripts.setup_db` (local ou `docker compose run --rm app python -m scripts.setup_db`).
 - Healthcheck: `GET /health` → 200 (app + banco ok) ou 503.
-- Servidor: gunicorn (2 workers × 4 threads, timeout 120 s); ajustável por `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT`.
+- Servidor: gunicorn (2 workers × 32 threads, timeout 120 s); ajustável por `GUNICORN_WORKERS`, `GUNICORN_THREADS`,
+  `GUNICORN_TIMEOUT`. Cada aba com o sino aberto mantém um WebSocket (= 1 thread): aumente `GUNICORN_THREADS` se
+  houver muitos usuários simultâneos.
+- Papéis: depois da atualização, marque em **Usuários** quem é Conferente e quem é Gestor (os usuários existentes
+  ficaram como TEGAD). Sem nenhum Gestor cadastrado, o conferente não consegue registrar solicitações.
+- Sessão: encerra após 2 h sem atividade (`SESSION_IDLE_MINUTES` no `.env` para mudar).
 - Atualizar versão: `git pull && docker compose up -d --build`.

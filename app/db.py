@@ -60,8 +60,21 @@ def rollback():
     get_conn().rollback()
 
 
+TRAVA_MIGRATIONS = 724_000_001  # pg_advisory_lock: um processo por vez aplica migrations
+
+
 def apply_migrations(conn):
-    """Aplica migrations/*.sql ainda não registradas. Idempotente."""
+    """Aplica migrations/*.sql ainda não registradas. Idempotente e seguro com vários processos subindo juntos."""
+    conn.execute("SELECT pg_advisory_lock(%s)", (TRAVA_MIGRATIONS,))
+    try:
+        return _aplicar(conn)
+    finally:
+        conn.rollback()
+        conn.execute("SELECT pg_advisory_unlock(%s)", (TRAVA_MIGRATIONS,))
+        conn.commit()
+
+
+def _aplicar(conn):
     with conn.cursor() as cur:
         cur.execute(
             "CREATE TABLE IF NOT EXISTS schema_migrations ("

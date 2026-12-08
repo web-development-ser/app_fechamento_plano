@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "requisicoes/_macros.html" as m %}
+{% block title %}Supervisão — Requisições{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Atendimento da supervisão</h1>
+    <p class="sub">{{ total }} solicitação(ões) pendente(s) de aprovação{{ '' if g.user.perfil == 'ADMIN' else ' para você' }}</p>
+  </div>
+  <a class="btn btn-link" href="{{ url_for('requisicoes.hub') }}"><i data-lucide="arrow-left"></i>Requisições</a>
+</div>
+{% if not rows %}
+<div class="panel empty">Nenhuma solicitação aguardando sua aprovação.</div>
+{% else %}
+<div class="cards">
+  {% for r in rows %}{{ m.cartao(r, url_for('supervisao.decidir', requisicao_id=r.id)) }}{% endfor %}
+</div>
+{{ m.tabela(rows, 'supervisao.decidir') }}
+{% endif %}
+{% endblock %}

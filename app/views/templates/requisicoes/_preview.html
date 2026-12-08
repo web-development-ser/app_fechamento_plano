@@ -1,0 +1,39 @@
+{% import "requisicoes/_macros.html" as m %}
+{% if consultado %}
+  {% if aberta %}
+  <div class="flash erro"><i data-lucide="circle-alert"></i>
+    Já existe a solicitação <a href="{{ url_for('requisicoes.detalhe', requisicao_id=aberta.id) }}">#{{ aberta.id }}</a>
+    em aberto para este Programa + Documento ({{ aberta.status|status_req }}). Não é possível registrar outra até ela ser encerrada.</div>
+  {% elif encerrada %}
+  <div class="flash aviso"><i data-lucide="history"></i>
+    Existe a solicitação encerrada <a href="{{ url_for('requisicoes.detalhe', requisicao_id=encerrada.id) }}">#{{ encerrada.id }}</a>
+    ({{ encerrada.status|status_req }}). A nova solicitação ficará ligada a ela no histórico.</div>
+  {% endif %}
+
+  {% if preview %}
+  <div class="flash sucesso"><i data-lucide="circle-check"></i>
+    {{ preview|length }} item(ns) encontrado(s) na base de Atendimento (Prog. Orig. {{ programa }} + Doc. {{ documento }}).</div>
+  <div class="preview-itens">
+    {% for it in preview %}
+    <div class="card">
+      <div class="card-top">
+        <strong style="font-size:13px">{{ it.item }}</strong>
+        {% if it.status %}<span class="badge azul">{{ it.status }}</span>{% else %}<span class="badge">Sem status</span>{% endif %}
+      </div>
+      <div class="kv">
+        <div><span>Programa</span>{{ it.programa }}</div>
+        <div><span>Equipto · Qtd.</span>{{ it.equipto or '—' }} · {{ ('%g' % it.qtd_reposicao) if it.qtd_reposicao is not none else '—' }}</div>
+        {% if it.descricao %}<div style="grid-column:1/-1"><span>Descrição</span>{{ it.descricao }}</div>{% endif %}
+      </div>
+      <button type="button" class="btn btn-sm" data-usar-produto="{{ it.item }}"><i data-lucide="corner-down-left"></i>Usar como Produto</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="flash aviso"><i data-lucide="circle-alert"></i>
+    Nenhum item encontrado na base de Atendimento para Prog. Orig. {{ programa }} + Doc. {{ documento }}.
+    A solicitação pode ser registrada mesmo assim.</div>
+  {% endif %}
+{% else %}
+  <p class="sub" style="margin:0">Informe Programa e Documento para consultar a base de Atendimento.</p>
+{% endif %}

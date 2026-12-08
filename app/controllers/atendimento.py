@@ -7,7 +7,7 @@ from app import db
 from app.models import auditoria
 from app.models import mapeamento as mapeamento_model
 from app.models import registro as registro_model
-from app.security import login_required
+from app.security import papel_required
 
 bp = Blueprint("atendimento", __name__, url_prefix="/atendimento")
 
@@ -51,7 +51,7 @@ def validar_atendimento(form):
 
 
 @bp.route("/")
-@login_required
+@papel_required("TEGAD")
 def lista():
     filtros = ler_filtros(request.args)
     pagina = max(request.args.get("pagina", 1, type=int) or 1, 1)
@@ -74,7 +74,7 @@ def lista():
 
 
 @bp.route("/<int:registro_id>", methods=["GET", "POST"])
-@login_required
+@papel_required("TEGAD")
 def editar(registro_id):
     registro = registro_model.buscar(registro_id)
     if registro is None:

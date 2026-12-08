@@ -22,7 +22,8 @@ def _validar_dados(form, user_id=None):
         erros.append("Já existe um usuário com essa identificação.")
     if perfil not in usuario_model.PERFIS:
         erros.append("Perfil inválido.")
-    return {"nome": nome, "usuario": usuario, "perfil": perfil}, erros
+    papeis = usuario_model.normalizar_papeis(form.getlist("papeis"))
+    return {"nome": nome, "usuario": usuario, "perfil": perfil, "papeis": papeis}, erros
 
 
 def _validar_senha(senha, confirmacao):
@@ -45,7 +46,7 @@ def usuarios():
 @bp.route("/usuarios/novo", methods=["GET", "POST"])
 @admin_required
 def novo_usuario():
-    dados = {"nome": "", "usuario": "", "perfil": "USUARIO"}
+    dados = {"nome": "", "usuario": "", "perfil": "USUARIO", "papeis": list(usuario_model.PAPEIS_PADRAO)}
     if request.method == "POST":
         dados, erros = _validar_dados(request.form)
         erro_senha = _validar_senha(request.form.get("senha", ""), request.form.get("confirmacao", ""))
@@ -53,7 +54,8 @@ def novo_usuario():
             erros.append(erro_senha)
         if not erros:
             novo_id = usuario_model.criar(
-                dados["nome"], dados["usuario"], request.form["senha"], dados["perfil"], g.user["id"]
+                dados["nome"], dados["usuario"], request.form["senha"], dados["perfil"], g.user["id"],
+                papeis=dados["papeis"],
             )
             auditoria.registrar("criar_usuario", "usuarios", novo_id, dados)
             db.commit()
@@ -74,8 +76,9 @@ def editar_usuario(user_id):
         if user_id == g.user["id"] and dados["perfil"] != "ADMIN":
             erros.append("Você não pode remover seu próprio perfil de administrador.")
         if not erros:
-            usuario_model.atualizar(user_id, dados["nome"], dados["usuario"], dados["perfil"], g.user["id"])
-            antes = {k: alvo[k] for k in ("nome", "usuario", "perfil")}
+            usuario_model.atualizar(user_id, dados["nome"], dados["usuario"], dados["perfil"], g.user["id"],
+                                    papeis=dados["papeis"])
+            antes = {k: alvo[k] for k in ("nome", "usuario", "perfil", "papeis")}
             auditoria.registrar("editar_usuario", "usuarios", user_id, {"antes": antes, "depois": dados})
             db.commit()
             flash("Dados do usuário atualizados.", "sucesso")

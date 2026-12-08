@@ -254,6 +254,66 @@ Origem: `regras_iniciais/07. estoque_consulta_dashboard_pwa.md`
 
 ---
 
+## M8 — Requisição de Itens
+Origem: `regras_iniciais/11. requisicao_de_itens.md` (decisões do usuário no fim do arquivo). Migration 006.
+
+### Papéis e permissões
+- `usuarios.papeis` (acumuláveis): **CONFERENTE**, **GESTOR**, **TEGAD**. Perfil ADMIN acessa tudo.
+  Marcados pelo administrador em Usuários. Usuários existentes receberam **TEGAD** na migration.
+- Atendimento, Interrompidos, Importação e Turno passam a exigir o papel TEGAD (regra "uma equipe não executa a etapa
+  de outra"). Consulta pública continua sem login.
+- Página inicial após o login conforme o papel: TEGAD → Atendimento; Gestor → Supervisão; Conferente → Solicitação.
+
+### Fluxo e status (`app/models/requisicao.py`)
+| Etapa | Quem | Ação | Status |
+|---|---|---|---|
+| Solicitação | Conferente | registrar | Pendente de Aprovação |
+| Supervisão | Gestor selecionado | aprovar / reprovar (observação obrigatória) | Aprovado / Reprovado (Supervisão) — encerra |
+| Atendimento TEGAD | TEGAD | Aprovado (atendido) | Atendido — encerra |
+| | | Reprovado (justificativa obrigatória) | Reprovado (TEGAD) — encerra |
+| | | Aprovação com privilégio: excepcional (justificativa) | Atendido com privilégio — encerra |
+| | | Aprovação com privilégio: manter em andamento (justificativa) | Em atendimento (continua na fila) |
+| | | Só salvar números (reposição/transferência) | mantém |
+- Transições atômicas (`SELECT … FOR UPDATE` + status permitido): ação repetida ou concorrente é recusada com mensagem.
+- Fila TEGAD = Aprovado + Em atendimento. Reprovadas pela supervisão nunca chegam à TEGAD.
+- [Assumido] Nº de reposição/transferência são opcionais (até 40 caracteres) e podem ser salvos a qualquer momento na fila.
+- [Assumido] Quantidade de pares ≥ 1; pares em aberto entre 0 e a quantidade de pares.
+
+### Validação e duplicidade
+- Programa ↔ **Prog. Orig.**, Documento ↔ **Doc. Orig.** (sem espaços/maiúsculas). Preview dos itens encontrados na
+  base de Atendimento (até 20, com botão "Usar como Produto"); sem correspondência → aviso, cadastro permitido.
+- **Duplicidade (seção 8):** bloqueia só se houver solicitação **em aberto** (Pendente de Aprovação, Aprovado,
+  Em atendimento) para o mesmo Programa + Documento — índice único parcial no banco. Encerrada não bloqueia: a nova
+  fica ligada à última encerrada (`requisicao_anterior_id`) e o histórico registra o reaproveitamento.
+
+### Interfaces (cada uma é um blueprint/módulo)
+- `/requisicoes/` painel com os módulos disponíveis ao papel e contadores.
+- `/requisicoes/nova` Solicitação (Conferente) — `controllers/requisicoes.py`, `views/templates/requisicoes/nova.html`.
+- `/supervisao/` Atendimento da Supervisão (Gestor; só as solicitações dele) — `controllers/supervisao.py`.
+- `/tegad/requisicoes/` Atendimento da Solicitação (TEGAD) — `controllers/requisicoes_tegad.py`.
+- `/requisicoes/consulta` Consulta rápida (qualquer papel): filtros Centro de custo, Data da solicitação, Programa,
+  Documento e Situação (padrão: em andamento), combináveis, atualizam ao mudar; `/requisicoes/<id>` detalhe + histórico.
+
+### Notificações (WebSocket — decisão do usuário)
+- `notificacoes` (uma por usuário + evento: `uq_notificacao_evento` evita duplicadas). Nova solicitação → **só o gestor
+  selecionado**. Sino no cabeçalho (contador, lista, marcar lidas) + aviso na tela.
+- Tempo real: `pg_notify` no commit → ouvinte `LISTEN` por processo (`app/realtime.py`) → WebSocket `/notificacoes/ws`
+  (flask-sock). Funciona em HTTP e com vários workers. Reconexão automática; reserva: consulta a cada 60 s.
+- **Limitação:** com o app **fechado/em segundo plano** não há entrega (isso exige Web Push, que só funciona em HTTPS).
+  O aviso do sistema operacional (Notification API) é oferecido no sino e só é ativado em HTTPS/localhost.
+- gunicorn: cada WebSocket aberto ocupa uma thread → padrão `GUNICORN_THREADS=32` (2 workers = 64 conexões).
+
+### Sessão
+- Encerra após **2 h sem atividade do usuário** (`SESSION_IDLE_MINUTES`, padrão 120) → volta ao login com aviso,
+  exige nova autenticação. Requisições automáticas (sino, WebSocket, PWA) **não** contam como atividade; a consulta
+  automática do sino recebe 401 e o navegador é levado ao login. Cookie com validade máxima de 12 h.
+
+### Auditoria
+- `requisicao_historico`: cada ação com status anterior/novo, observação, usuário e data/hora; `auditoria` geral também.
+- `requisicoes.atualizado_por/atualizado_em` = última modificação.
+
+---
+
 ## Status de implementação
 | Módulo | Status |
 |---|---|
@@ -277,4 +337,8 @@ Origem: `regras_iniciais/07. estoque_consulta_dashboard_pwa.md`
 | Regra 09: retirada de caixa por quem atende | Concluído — 2 testes |
 | Regra 10: status somente neste item / em todos os relacionados | Concluído — 8 testes (servidor); modal em JS não testado em navegador |
 
-Total: 95 testes passando no PostgreSQL (2026-11-20). Pendente: validar os itens [Assumido] com a equipe de Fechamento.
+| M8 Requisição de Itens (papéis, solicitação, supervisão, TEGAD, consulta, sessão 2 h, notificações) | Concluído — 14 testes de fluxo + 3 de WebSocket real (servidor HTTP + LISTEN/NOTIFY); telas não verificadas em navegador |
+
+| Migrations automáticas ao iniciar (qualquer forma: run.py, flask run, gunicorn), com trava `pg_advisory_lock` | Concluído — 1 teste; corrige o erro `column "papeis" does not exist` (006 pendente) |
+
+Total: 113 testes passando no PostgreSQL (2026-12-04). Pendente: validar os itens [Assumido] com a equipe de Fechamento.

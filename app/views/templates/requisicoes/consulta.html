@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "requisicoes/_macros.html" as m %}
+{% block title %}Consulta rápida — Requisições{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Consulta rápida</h1>
+    <p class="sub">{{ total }} solicitação(ões)</p>
+  </div>
+  <a class="btn btn-link" href="{{ url_for('requisicoes.hub') }}"><i data-lucide="arrow-left"></i>Requisições</a>
+</div>
+
+<form class="panel" method="get" data-autosubmit>
+  <div class="grid grid-2 grid-4">
+    <div><label for="programa">Programa</label><input id="programa" name="programa" value="{{ filtros.programa }}" inputmode="search"></div>
+    <div><label for="documento">Documento</label><input id="documento" name="documento" value="{{ filtros.documento }}" inputmode="search"></div>
+    <div><label for="centro_custo">Centro de custo</label>
+      <select id="centro_custo" name="centro_custo">
+        <option value="">Todos</option>
+        {% for c in centros %}<option {{ 'selected' if filtros.centro_custo == c }}>{{ c }}</option>{% endfor %}
+      </select></div>
+    <div><label for="data">Data da solicitação</label><input id="data" name="data" type="date" value="{{ filtros.data or '' }}"></div>
+    <div><label for="situacao">Situação</label>
+      <select id="situacao" name="situacao">
+        <option value="abertas" {{ 'selected' if filtros.situacao == 'abertas' }}>Em andamento</option>
+        <option value="encerradas" {{ 'selected' if filtros.situacao == 'encerradas' }}>Encerradas</option>
+        <option value="todas" {{ 'selected' if filtros.situacao == 'todas' }}>Todas</option>
+        {% for cod, nome in status.items() %}<option value="{{ cod }}" {{ 'selected' if filtros.situacao == cod }}>{{ nome }}</option>{% endfor %}
+      </select></div>
+  </div>
+  <div class="actions" style="margin-top:10px">
+    <button class="btn btn-primary" type="submit"><i data-lucide="search"></i>Filtrar</button>
+    <a class="btn" href="{{ url_for('requisicoes.consulta') }}">Limpar</a>
+  </div>
+</form>
+
+{% if not rows %}
+<div class="panel empty">Nenhuma solicitação encontrada para os filtros selecionados.</div>
+{% else %}
+<div class="cards">
+  {% for r in rows %}{{ m.cartao(r, url_for('requisicoes.detalhe', requisicao_id=r.id)) }}{% endfor %}
+</div>
+{{ m.tabela(rows, 'requisicoes.detalhe') }}
+{% if paginas > 1 %}
+<nav class="paginacao">
+  {% if pagina > 1 %}<a class="btn btn-sm" href="{{ url_for('requisicoes.consulta', pagina=pagina-1, **args_base) }}"><i data-lucide="chevron-left"></i></a>{% endif %}
+  <span class="muted">Página {{ pagina }} de {{ paginas }}</span>
+  {% if pagina < paginas %}<a class="btn btn-sm" href="{{ url_for('requisicoes.consulta', pagina=pagina+1, **args_base) }}"><i data-lucide="chevron-right"></i></a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
+{% endblock %}

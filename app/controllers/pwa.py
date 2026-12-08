@@ -9,6 +9,7 @@ TEMA = "#1877F2"
 PRECACHE_ESTATICOS = (
     "css/app.css",
     "js/app.js",
+    "js/notificacoes.js",
     "js/vendor/lucide.min.js",
     "icons/icon-192.png",
     "icons/icon-512.png",

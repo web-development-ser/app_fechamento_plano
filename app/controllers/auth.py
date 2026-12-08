@@ -3,21 +3,22 @@ from flask import Blueprint, flash, g, redirect, render_template, request, sessi
 from app import db
 from app.models import auditoria
 from app.models import usuario as usuario_model
+from app.security import pagina_inicial, registrar_atividade
 
 bp = Blueprint("auth", __name__)
 
 
-def _destino_seguro(nxt):
+def _destino_seguro(nxt, user):
     # só aceita caminhos internos (evita open redirect)
     if nxt and nxt.startswith("/") and not nxt.startswith("//"):
         return nxt
-    return url_for("atendimento.lista")
+    return pagina_inicial(user)
 
 
 @bp.route("/")
 def index():
     if g.get("user"):
-        return redirect(url_for("atendimento.lista"))
+        return redirect(pagina_inicial(g.user))
     return redirect(url_for("auth.login"))
 
 
@@ -32,7 +33,7 @@ def health():
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if g.get("user"):
-        return redirect(url_for("atendimento.lista"))
+        return redirect(pagina_inicial(g.user))
     if request.method == "POST":
         usuario = request.form.get("usuario", "").strip()
         senha = request.form.get("senha", "")
@@ -45,12 +46,16 @@ def login():
             return render_template("login.html", usuario=usuario), 401
         csrf = session.get("_csrf")
         session.clear()
+        session.permanent = True  # cookie com validade; inatividade de 2 h controlada em security.py
         session["user_id"] = user["id"]
+        registrar_atividade()
         if csrf:
             session["_csrf"] = csrf
         auditoria.registrar("login", "usuarios", user["id"], usuario=user)
         db.commit()
-        return redirect(_destino_seguro(request.args.get("next")))
+        return redirect(_destino_seguro(request.args.get("next"), user))
+    if request.args.get("expirou"):
+        flash("Sessão encerrada por inatividade. Entre novamente.", "aviso")
     return render_template("login.html", usuario="")
 
 
@@ -102,6 +107,6 @@ def redefinir_senha():
         db.commit()
         flash("Senha alterada com sucesso. Use a nova senha nos próximos acessos.", "sucesso")
         if g.get("user") and g.user["id"] == user["id"]:
-            return redirect(url_for("atendimento.lista"))
+            return redirect(pagina_inicial(g.user))
         return redirect(url_for("auth.login"))
     return render_template("senha.html", usuario=usuario)

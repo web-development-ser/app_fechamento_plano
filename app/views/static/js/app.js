@@ -76,6 +76,46 @@
     });
   });
 
+  // Requisição de itens: consulta à base de Atendimento (preview) ao informar Programa + Documento
+  var btnPreview = document.querySelector("[data-consultar-preview]");
+  if (btnPreview) {
+    var alvoPreview = document.getElementById("preview-atendimento");
+    var campoProg = document.getElementById("programa");
+    var campoDoc = document.getElementById("documento");
+    var consultarPreview = function () {
+      var p = campoProg.value.trim(), d = campoDoc.value.trim();
+      if (!p || !d) return;
+      fetch(btnPreview.getAttribute("data-url") + "?programa=" + encodeURIComponent(p) + "&documento=" + encodeURIComponent(d),
+            { credentials: "same-origin" })
+        .then(function (r) { if (r.redirected || !r.ok) throw new Error("falha"); return r.text(); })
+        .then(function (html) { alvoPreview.innerHTML = html; if (window.lucide) window.lucide.createIcons(); })
+        .catch(function () {});
+    };
+    btnPreview.addEventListener("click", consultarPreview);
+    campoDoc.addEventListener("change", consultarPreview);
+    campoProg.addEventListener("change", function () { if (campoDoc.value.trim()) consultarPreview(); });
+    alvoPreview.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-usar-produto]");
+      if (!b) return;
+      var produto = document.getElementById("produto");
+      produto.value = b.getAttribute("data-usar-produto");
+      produto.focus();
+    });
+  }
+
+  // reprovação / aprovação com privilégio exigem observação
+  document.querySelectorAll("[data-exige-observacao]").forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      var obs = b.form && b.form.querySelector("[name=observacao]");
+      if (obs && !obs.value.trim()) {
+        e.preventDefault();
+        obs.setCustomValidity("Informe a observação/justificativa para esta ação.");
+        obs.reportValidity();
+        obs.addEventListener("input", function () { obs.setCustomValidity(""); }, { once: true });
+      }
+    });
+  });
+
   // confirmação em ações sensíveis
   document.querySelectorAll("form[data-confirm]").forEach(function (f) {
     f.addEventListener("submit", function (e) {

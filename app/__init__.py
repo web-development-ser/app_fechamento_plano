@@ -42,6 +42,14 @@ def create_app(overrides=None):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 
     db.init_app(app)
+    if app.config.get("AUTO_MIGRATE") and not app.config.get("TESTING"):
+        try:
+            with db.connect(app.config["DATABASE_URL"]) as conn:
+                novas = db.apply_migrations(conn)
+            if novas:
+                app.logger.warning("Migrations aplicadas na inicialização: %s", ", ".join(novas))
+        except Exception:  # noqa: BLE001 — sem banco a app sobe; /health acusa 503
+            app.logger.exception("Não foi possível verificar/aplicar as migrations na inicialização")
     app.before_request(verify_csrf)
     app.before_request(load_current_user)
     app.jinja_env.globals["csrf_token"] = csrf_token
@@ -51,8 +59,23 @@ def create_app(overrides=None):
     from app.controllers.pwa import asset
 
     app.jinja_env.globals["asset"] = asset
+    from app.models.requisicao import rotulo_status
+    from app.security import tem_papel
 
-    from app.controllers import admin, atendimento, auth, consulta, dashboard, importacao, mapeamentos, pwa
+    app.jinja_env.globals["tem_papel"] = tem_papel
+    from app.models.mapeamento import FUSO
+    from app.models.usuario import PAPEIS
+
+    app.jinja_env.globals["fuso_sp"] = FUSO
+    app.jinja_env.globals["papeis_opcoes"] = PAPEIS
+    app.jinja_env.filters["status_req"] = rotulo_status
+
+    from app.realtime import sock
+
+    sock.init_app(app)
+
+    from app.controllers import (admin, atendimento, auth, consulta, dashboard, importacao, mapeamentos,
+                                 notificacoes, pwa, requisicoes, requisicoes_tegad, supervisao)
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(admin.bp)
@@ -62,6 +85,11 @@ def create_app(overrides=None):
     app.register_blueprint(consulta.bp)
     app.register_blueprint(dashboard.bp)
     app.register_blueprint(pwa.bp)
+    # módulo de Requisição de Itens (spec 11)
+    app.register_blueprint(requisicoes.bp)
+    app.register_blueprint(supervisao.bp)
+    app.register_blueprint(requisicoes_tegad.bp)
+    app.register_blueprint(notificacoes.bp)
 
     @app.errorhandler(400)
     @app.errorhandler(403)
@@ -69,7 +97,7 @@ def create_app(overrides=None):
     @app.errorhandler(413)
     def erro_http(e):
         mensagens = {
-            403: "Acesso restrito a administradores.",
+            403: "Você não tem permissão para acessar esta área. Procure o administrador.",
             404: "Página ou registro não encontrado.",
             413: "Arquivo maior que o limite permitido.",
         }

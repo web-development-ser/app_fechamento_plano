@@ -21,6 +21,13 @@
         <option value="ADMIN" {{ 'selected' if dados.perfil == 'ADMIN' }}>Administrador</option>
       </select>
     </div>
+    <div class="full" style="grid-column:1/-1"><label>Papéis <span class="muted">(define o que o usuário pode fazer; Administrador acessa tudo)</span></label>
+      <div class="opcoes-sn">
+        {% for cod, nome in papeis_opcoes.items() %}
+        <label><input type="checkbox" name="papeis" value="{{ cod }}" {{ 'checked' if cod in (dados.papeis or []) }}> {{ nome }}</label>
+        {% endfor %}
+      </div>
+    </div>
     {% if novo %}
     <div><label for="senha">Senha</label>
       <div class="field-pass"><input id="senha" name="senha" type="password" required minlength="6" autocomplete="new-password">

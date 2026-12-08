@@ -2,7 +2,7 @@ from flask import Blueprint, current_app, flash, g, render_template, request, se
 
 from app import db
 from app.models import importacao as importacao_model
-from app.security import login_required
+from app.security import papel_required
 
 bp = Blueprint("importacao", __name__, url_prefix="/importacao")
 
@@ -28,7 +28,7 @@ def _executar_importacao(nome, conteudo):
 
 
 @bp.route("/", methods=["GET", "POST"])
-@login_required
+@papel_required("TEGAD")
 def pagina():
     resultado = previa = None
     arquivo_nome = None

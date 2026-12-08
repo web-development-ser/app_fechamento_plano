@@ -23,6 +23,11 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     PAGE_SIZE = 50
+    # aplica migrations pendentes ao iniciar (qualquer forma de execução: run.py, flask run, gunicorn)
+    AUTO_MIGRATE = os.environ.get("AUTO_MIGRATE", "1") == "1"
+    # sessão: encerra após 2 h sem atividade do usuário (spec 11); cookie expira em 12 h no máximo
+    SESSION_IDLE_SECONDS = int(os.environ.get("SESSION_IDLE_MINUTES", "120")) * 60
+    PERMANENT_SESSION_LIFETIME = 12 * 60 * 60
     # atrás de um proxy HTTPS (opcional, desligado por padrão): confia em X-Forwarded-Proto/For de 1 salto
     TRUST_PROXY = os.environ.get("TRUST_PROXY", "0") == "1"
     # cookie de sessão só por HTTPS quando servido pelo proxy

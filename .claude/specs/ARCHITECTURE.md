@@ -22,12 +22,17 @@ app/
     importacao.py
     mapeamentos.py
     consulta.py           consulta pública + detalhes (sem login, somente leitura)
+    requisicoes.py        Requisição de itens: painel, solicitação (Conferente), consulta rápida, detalhe
+    supervisao.py         aprovação/reprovação (Gestor)
+    requisicoes_tegad.py  atendimento das solicitações aprovadas (TEGAD)
+    notificacoes.py       sino (JSON) + WebSocket /notificacoes/ws
     dashboard.py          troca de turno (login)
     pwa.py                manifesto, service worker, offline, asset() versionado
   views/                  V — apresentação
     templates/            Jinja2 (base.html, _flash.html, login, senha, admin/, atendimento/, importacao/, mapeamentos/, consulta/, dashboard/, pwa/)
     static/css/app.css    tema Facebook, mobile first (tokens em :root)
-    static/js/app.js      mostrar senha, confirmações, flag Estoque, filtros automáticos, registro do PWA
+    static/js/app.js      mostrar senha, confirmações, flag Estoque, filtros automáticos, registro do PWA, preview
+    static/js/notificacoes.js  sino: WebSocket, reconexão, consulta de reserva, sessão expirada
     static/js/vendor/     lucide.min.js (local, para funcionar offline)
     static/icons/         ícones do PWA (gerados por scripts/gerar_icones.py)
 migrations/               NNN_descricao.sql aplicadas em ordem (tabela schema_migrations)
@@ -49,3 +54,8 @@ tests/                    pytest (parser sem banco; integração com TEST_DATABA
 - **Status vazio** = `NULL`; valores permitidos garantidos por CHECK no banco.
 - **Vagas**: até 7 caixas por vaga, garantido por trigger com `pg_advisory_xact_lock` por vaga (migration 003);
   Programa+Documento ativo único por índice parcial `WHERE liberado_em IS NULL`.
+- **Papéis**: `usuarios.papeis` (CONFERENTE/GESTOR/TEGAD) + `security.papel_required`; ADMIN passa sempre.
+- **Tempo real**: `pg_notify` no commit → um `LISTEN` por processo (`app/realtime.py`) → filas por usuário →
+  WebSocket (flask-sock). O WebSocket abre/fecha conexões curtas ao banco a cada uso (não prende conexão).
+- **Sessão**: inatividade controlada em `security.load_current_user` (`ultima_atividade`); endpoints de segundo
+  plano listados em `ENDPOINTS_SEGUNDO_PLANO` não renovam a atividade.

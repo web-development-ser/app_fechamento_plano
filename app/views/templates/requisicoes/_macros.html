@@ -1,0 +1,42 @@
+{% macro badge(status) -%}
+{%- set cor = {'PENDENTE_APROVACAO': 'laranja', 'APROVADA': 'azul', 'EM_ATENDIMENTO': 'azul',
+               'ATENDIDA': 'verde', 'ATENDIDA_PRIVILEGIO': 'verde',
+               'REPROVADA_SUPERVISAO': 'vermelho', 'REPROVADA_ATENDIMENTO': 'vermelho'}.get(status, '') -%}
+<span class="badge {{ cor }}">{{ status|status_req }}</span>
+{%- endmacro %}
+
+{% macro dth(v) -%}{{ v.astimezone(fuso_sp).strftime('%d/%m/%Y %H:%M') if v else '—' }}{%- endmacro %}
+
+{% macro cartao(r, href) %}
+<a class="card card-link" href="{{ href }}">
+  <div class="card-top">
+    <strong>#{{ r.id }} · {{ r.produto }}</strong>
+    {{ badge(r.status) }}
+  </div>
+  <div class="kv">
+    <div><span>Programa / Doc.</span>{{ r.programa }} / {{ r.documento }}</div>
+    <div><span>Centro de custo</span>{{ r.centro_custo }}{% if r.check_especial %} · <strong>Check especial</strong>{% endif %}</div>
+    <div><span>Pares (em aberto)</span>{{ r.qtd_pares }} ({{ r.qtd_pares_aberto }})</div>
+    <div><span>Solicitante</span>{{ r.solicitante_nome }}</div>
+    <div><span>Gestor</span>{{ r.gestor_nome }}</div>
+    <div><span>Registrado em</span>{{ dth(r.criado_em) }}</div>
+  </div>
+</a>
+{% endmacro %}
+
+{% macro tabela(rows, rota) %}
+<table class="tabela">
+  <thead><tr><th>#</th><th>Status</th><th>Programa</th><th>Doc.</th><th>Produto</th><th>Centro de custo</th><th>Pares (aberto)</th><th>Solicitante</th><th>Gestor</th><th>Registrado em</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.id }}</td><td>{{ badge(r.status) }}</td><td>{{ r.programa }}</td><td>{{ r.documento }}</td>
+    <td>{{ r.produto }}{% if r.check_especial %} <span class="badge laranja">Especial</span>{% endif %}</td>
+    <td>{{ r.centro_custo }}</td><td class="num">{{ r.qtd_pares }} ({{ r.qtd_pares_aberto }})</td>
+    <td>{{ r.solicitante_nome }}</td><td>{{ r.gestor_nome }}</td><td>{{ dth(r.criado_em) }}</td>
+    <td><a class="btn btn-sm" href="{{ url_for(rota, requisicao_id=r.id) }}"><i data-lucide="eye"></i>Abrir</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Solicitação de itens{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Solicitação de itens</h1>
+    <p class="sub">Requisição de pares · data, hora e usuário são registrados automaticamente</p>
+  </div>
+  <a class="btn btn-link" href="{{ url_for('requisicoes.hub') }}"><i data-lucide="arrow-left"></i>Requisições</a>
+</div>
+
+<form class="panel" method="post" autocomplete="off" id="form-requisicao">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+  <h2>Identificação</h2>
+  <div class="grid grid-2">
+    <div><label for="programa">Programa</label>
+      <input id="programa" name="programa" value="{{ dados.programa or '' }}" required maxlength="50" inputmode="numeric" autofocus></div>
+    <div><label for="documento">Documento</label>
+      <input id="documento" name="documento" value="{{ dados.documento or '' }}" required maxlength="50" inputmode="numeric"></div>
+  </div>
+  <div class="actions" style="margin-top:8px">
+    <button type="button" class="btn btn-sm" data-consultar-preview data-url="{{ url_for('requisicoes.preview') }}">
+      <i data-lucide="database-zap"></i>Consultar base de Atendimento</button>
+  </div>
+  <div id="preview-atendimento" class="preview-box" aria-live="polite">
+    {% set consultado = consultado %}{% set programa = dados.programa %}{% set documento = dados.documento %}
+    {% include "requisicoes/_preview.html" %}
+  </div>
+
+  <h2 style="margin-top:14px">Solicitação</h2>
+  <div class="grid grid-2 grid-form">
+    <div><label for="produto">Produto</label>
+      <input id="produto" name="produto" value="{{ dados.produto or '' }}" required maxlength="60"></div>
+    <div><label for="centro_custo">Centro de custo</label>
+      <select id="centro_custo" name="centro_custo" required>
+        <option value="">Selecione</option>
+        {% for c in centros %}<option {{ 'selected' if dados.centro_custo == c }}>{{ c }}</option>{% endfor %}
+      </select></div>
+    <div><label>Check especial</label>
+      <div class="opcoes-sn">
+        <label><input type="radio" name="check_especial" value="sim" required {{ 'checked' if dados.check_especial is sameas true }}> Sim</label>
+        <label><input type="radio" name="check_especial" value="nao" {{ 'checked' if dados.check_especial is sameas false }}> Não</label>
+      </div></div>
+    <div><label for="qtd_pares">Quantidade de pares</label>
+      <input id="qtd_pares" name="qtd_pares" type="number" min="1" step="1" value="{{ dados.qtd_pares or '' }}" required inputmode="numeric"></div>
+    <div><label for="qtd_pares_aberto">Quantidade de pares em aberto</label>
+      <input id="qtd_pares_aberto" name="qtd_pares_aberto" type="number" min="0" step="1" value="{{ dados.qtd_pares_aberto if dados.qtd_pares_aberto is not none else '' }}" required inputmode="numeric"></div>
+    <div><label for="gestor_id">Gestor responsável pela aprovação</label>
+      <select id="gestor_id" name="gestor_id" required>
+        <option value="">Selecione</option>
+        {% for u in gestores %}<option value="{{ u.id }}" {{ 'selected' if dados.gestor_id == u.id }}>{{ u.nome }}</option>{% endfor %}
+      </select>
+      {% if not gestores %}<p class="sub" style="color:var(--err)">Nenhum gestor cadastrado. Peça ao administrador para marcar o papel "Gestor".</p>{% endif %}
+    </div>
+    <div class="full"><label for="motivo">Motivo</label>
+      <input id="motivo" name="motivo" value="{{ dados.motivo or '' }}" required maxlength="120"></div>
+    <div class="full"><label for="descricao">Descrição</label>
+      <textarea id="descricao" name="descricao" maxlength="2000">{{ dados.descricao or '' }}</textarea></div>
+  </div>
+
+  <div class="actions" style="margin-top:12px">
+    <button class="btn btn-primary" type="submit"><i data-lucide="send"></i>Registrar solicitação</button>
+    <a class="btn" href="{{ url_for('requisicoes.hub') }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% import "requisicoes/_macros.html" as m %}
+{% block title %}Solicitação #{{ r.id }}{% endblock %}
+{% block content %}
+{% set voltar = url_for('supervisao.lista') if modo == 'supervisao' else (url_for('requisicoes_tegad.lista') if modo == 'tegad' else url_for('requisicoes.consulta')) %}
+<div class="page-head">
+  <div>
+    <h1>Solicitação #{{ r.id }}</h1>
+    <p class="sub">{{ m.badge(r.status) }} · registrada por {{ r.solicitante_nome }} em {{ m.dth(r.criado_em) }}</p>
+  </div>
+  <a class="btn btn-link" href="{{ voltar }}"><i data-lucide="arrow-left"></i>Voltar</a>
+</div>
+
+<section class="panel">
+  <h2>Item solicitado</h2>
+  <div class="info-grid">
+    <div><span>Programa</span>{{ r.programa }}</div>
+    <div><span>Documento</span>{{ r.documento }}</div>
+    <div><span>Produto</span>{{ r.produto }}</div>
+    <div><span>Check especial</span>{{ 'Sim' if r.check_especial else 'Não' }}</div>
+    <div><span>Centro de custo</span>{{ r.centro_custo }}</div>
+    <div><span>Quantidade de pares</span>{{ r.qtd_pares }}</div>
+    <div><span>Pares em aberto</span>{{ r.qtd_pares_aberto }}</div>
+    <div><span>Motivo</span>{{ r.motivo }}</div>
+    <div><span>Solicitante</span>{{ r.solicitante_nome }}</div>
+    <div><span>Gestor responsável</span>{{ r.gestor_nome }}</div>
+    <div><span>Nº de reposição</span>{{ r.numero_reposicao or '—' }}</div>
+    <div><span>Nº de transferência</span>{{ r.numero_transferencia or '—' }}</div>
+    <div><span>Última modificação</span>{{ r.atualizado_por_nome or '—' }}{% if r.atualizado_em %} · {{ m.dth(r.atualizado_em) }}{% endif %}</div>
+    {% if r.requisicao_anterior_id %}<div><span>Solicitação anterior</span><a href="{{ url_for('requisicoes.detalhe', requisicao_id=r.requisicao_anterior_id) }}">#{{ r.requisicao_anterior_id }}</a></div>{% endif %}
+    {% if r.descricao %}<div style="grid-column:1/-1"><span>Descrição</span>{{ r.descricao }}</div>{% endif %}
+  </div>
+</section>
+
+{% if modo == 'supervisao' and pode_decidir %}
+<form class="panel" method="post">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <h2>Decisão da supervisão</h2>
+  <label for="observacao">Observação <span class="muted">(obrigatória para reprovar)</span></label>
+  <textarea id="observacao" name="observacao" maxlength="1000"></textarea>
+  <div class="actions" style="margin-top:10px">
+    <button class="btn btn-primary" type="submit" name="acao" value="aprovar"><i data-lucide="check"></i>Aprovar</button>
+    <button class="btn btn-perigo" type="submit" name="acao" value="reprovar" data-exige-observacao><i data-lucide="x"></i>Reprovar</button>
+  </div>
+</form>
+{% elif modo == 'tegad' and pode_atender %}
+<form class="panel" method="post">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <h2>Atendimento TEGAD</h2>
+  <div class="grid grid-2">
+    <div><label for="numero_reposicao">Número de reposição</label>
+      <input id="numero_reposicao" name="numero_reposicao" value="{{ r.numero_reposicao or '' }}" maxlength="40"></div>
+    <div><label for="numero_transferencia">Número de transferência</label>
+      <input id="numero_transferencia" name="numero_transferencia" value="{{ r.numero_transferencia or '' }}" maxlength="40"></div>
+  </div>
+  <label for="observacao" style="margin-top:10px">Observação / justificativa <span class="muted">(obrigatória para reprovar e para aprovação com privilégio)</span></label>
+  <textarea id="observacao" name="observacao" maxlength="1000"></textarea>
+  <fieldset class="privilegio">
+    <legend>Aprovação com privilégio</legend>
+    <label><input type="radio" name="privilegio_tipo" value="aprovar" checked> Aprovação excepcional (encerra como atendido)</label>
+    <label><input type="radio" name="privilegio_tipo" value="manter"> Manter a solicitação em andamento</label>
+  </fieldset>
+  <div class="actions" style="margin-top:10px">
+    <button class="btn btn-primary" type="submit" name="acao" value="atender"><i data-lucide="check"></i>Aprovado (atendido)</button>
+    <button class="btn" type="submit" name="acao" value="privilegio" data-exige-observacao><i data-lucide="shield-check"></i>Aprovação com privilégio</button>
+    <button class="btn btn-perigo" type="submit" name="acao" value="reprovar" data-exige-observacao><i data-lucide="x"></i>Reprovado</button>
+    <button class="btn btn-link" type="submit" name="acao" value="salvar_numeros"><i data-lucide="save"></i>Só salvar números</button>
+  </div>
+</form>
+{% else %}
+  {% if pode_decidir %}<p><a class="btn btn-primary" href="{{ url_for('supervisao.decidir', requisicao_id=r.id) }}"><i data-lucide="user-check"></i>Analisar como gestor</a></p>{% endif %}
+  {% if pode_atender %}<p><a class="btn btn-primary" href="{{ url_for('requisicoes_tegad.atender', requisicao_id=r.id) }}"><i data-lucide="package-check"></i>Atender (TEGAD)</a></p>{% endif %}
+{% endif %}
+
+<section class="panel">
+  <h2>Histórico</h2>
+  <ol class="linha-tempo">
+    {% for h in historico %}
+    <li>
+      <div class="lt-topo">{{ m.badge(h.status_novo) }} <strong>{{ h.usuario_nome }}</strong> <span class="muted">{{ m.dth(h.criado_em) }}</span></div>
+      <div class="sub">{{ {'criar': 'Solicitação registrada', 'aprovar_supervisao': 'Aprovado pela supervisão', 'reprovar_supervisao': 'Reprovado pela supervisão', 'atender': 'Atendido (TEGAD)', 'reprovar_atendimento': 'Reprovado no atendimento (TEGAD)', 'privilegio_aprovar': 'Aprovação com privilégio (excepcional)', 'privilegio_manter': 'Mantido em andamento (privilégio)', 'atualizar_numeros': 'Números de reposição/transferência atualizados'}.get(h.acao, h.acao) }}</div>
+      {% if h.observacao %}<div class="lt-obs">{{ h.observacao }}</div>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<details class="panel mais">
+  <summary>Itens na base de Atendimento ({{ preview|length }})</summary>
+  {% if preview %}
+  <div class="cards" style="display:grid">
+    {% for it in preview %}
+    <div class="card">
+      <div class="card-top"><strong style="font-size:13px">{{ it.item }}</strong>
+        {% if it.status %}<span class="badge azul">{{ it.status }}</span>{% else %}<span class="badge">Sem status</span>{% endif %}</div>
+      <div class="kv"><div><span>Programa</span>{{ it.programa }}</div><div><span>Equipto</span>{{ it.equipto or '—' }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="sub">Nenhum item com Prog. Orig. {{ r.programa }} + Doc. {{ r.documento }} na base de Atendimento.</p>{% endif %}
+</details>
+{% endblock %}

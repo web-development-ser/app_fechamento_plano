@@ -6,7 +6,7 @@ from flask import Blueprint, render_template, request
 from app.models import mapeamento as mapeamento_model
 from app.models import registro as registro_model
 from app.models import usuario as usuario_model
-from app.security import login_required
+from app.security import papel_required
 
 bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 
@@ -35,7 +35,7 @@ def ler_filtros(args):
 
 
 @bp.route("/")
-@login_required
+@papel_required("TEGAD")
 def pagina():
     f = ler_filtros(request.args)
     itens, total = registro_model.contagem_por_status({
